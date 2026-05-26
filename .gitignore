@@ -1,0 +1,11 @@
+# Arquivos compilados do Java
+*.class
+
+# Pastas de saída do Eclipse
+/bin/
+
+# Configurações do Eclipse que não devem ir pro GitHub
+.metadata
+.classpath
+.project
+.settings/
