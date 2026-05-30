@@ -3,6 +3,7 @@ import java.time.LocalDate;
 
 public class UsuarioMEI extends Usuario {
 
+	private static final long serialVersionUID = 1032206466507573023L;
 	private String cnpj;
 	private String nomeFantasia;
 	private LocalDate dataFormalizacao;

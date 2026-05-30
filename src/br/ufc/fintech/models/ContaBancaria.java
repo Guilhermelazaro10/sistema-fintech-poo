@@ -1,7 +1,10 @@
 package br.ufc.fintech.models;
 
-public abstract class ContaBancaria {
+import java.io.Serializable;
 
+public abstract class ContaBancaria implements Serializable {
+
+	private static final long serialVersionUID = 3180005298951366841L;
 	private String numeroAgencia;
 	private String numeroConta;
 	private double saldo;

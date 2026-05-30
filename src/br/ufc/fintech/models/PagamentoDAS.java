@@ -1,8 +1,11 @@
-package br.ufc.fintech.models;	
+package br.ufc.fintech.models;
+
 import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
+import br.ufc.fintech.interfaces.Auditoria;
 
-public class PagamentoDAS extends OperacaoFinanceira{
+public class PagamentoDAS extends OperacaoFinanceira implements Auditoria {
 
+	private static final long serialVersionUID = -6983128475171477206L;
 	private String mesReferencia;
 	private String cnpjPagador;
 	private String codigoBarras;
@@ -30,6 +33,7 @@ public class PagamentoDAS extends OperacaoFinanceira{
 		registrarLogOperacao();
 	}
 	
+	@Override
 	public void registrarLogOperacao() {
 		System.out.println("PAGAMENTO DAS REALIZADO - Valor: R$ " + getValor() + " | CNPJ: " + this.cnpjPagador + " | Ref: " + this.mesReferencia);
 	}

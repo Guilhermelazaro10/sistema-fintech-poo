@@ -2,6 +2,7 @@ package br.ufc.fintech.models;
 
 public class UsuarioPessoaFisica extends Usuario {
 
+	private static final long serialVersionUID = 4939395465409582148L;
 	private String cpf;
 	private String ocupacaoPrincipal;
 	

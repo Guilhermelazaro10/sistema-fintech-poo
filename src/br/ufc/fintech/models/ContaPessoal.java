@@ -2,6 +2,7 @@ package br.ufc.fintech.models;
 
 public class ContaPessoal extends ContaBancaria {
 
+	private static final long serialVersionUID = 6163940088356059396L;
 	private double limiteChequeEspecial;
 	
 	public ContaPessoal(String numeroAgencia, String numeroConta, Usuario titular, double limiteChequeEspecial) {

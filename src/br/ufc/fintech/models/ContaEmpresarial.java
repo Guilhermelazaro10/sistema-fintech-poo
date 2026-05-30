@@ -1,8 +1,12 @@
 package br.ufc.fintech.models;
+
+import br.ufc.fintech.interfaces.Auditoria;
+import br.ufc.fintech.interfaces.Tributavel;
 import br.ufc.fintech.exceptions.LimiteFaturamentoAnualExcedidoException;
 
-public class ContaEmpresarial extends ContaBancaria {
+public class ContaEmpresarial extends ContaBancaria implements Tributavel, Auditoria {
 
+	private static final long serialVersionUID = 4046692821916704055L;
 	private double faturamentoAnualAcumulado;
 	private double limiteFaturamentoAnual = 81000.00;
 	private boolean statusCNPJAtivo;
@@ -30,6 +34,7 @@ public class ContaEmpresarial extends ContaBancaria {
 		}
 	}
 	
+	@Override
 	public String gerarExtratoFiscal() {
 		return "--- EXTRATO FISCAL MEI ---\n" +
 			       "Status do CNPJ: " + (this.statusCNPJAtivo ? "Ativo" : "Inativo") + "\n" +
@@ -37,6 +42,7 @@ public class ContaEmpresarial extends ContaBancaria {
 			       "Margem Restante: R$ " + (this.limiteFaturamentoAnual - this.faturamentoAnualAcumulado);
 	}
 	
+	@Override
 	public void registrarLogOperacao() {
 		System.out.println("Log: Operação corporativa registrada para " + getTitular().getNomeCompleto());
 	}

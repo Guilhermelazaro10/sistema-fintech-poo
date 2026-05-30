@@ -1,8 +1,11 @@
 package br.ufc.fintech.models;
+
 import java.time.LocalDateTime;
+import java.io.Serializable;
 
-public abstract class OperacaoFinanceira {
+public abstract class OperacaoFinanceira implements Serializable {
 
+	private static final long serialVersionUID = -8422634801164811172L;
 	private String idTransacao;
 	private double valor;
 	private LocalDateTime dataHoraOperacao;

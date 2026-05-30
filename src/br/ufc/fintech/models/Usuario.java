@@ -1,7 +1,10 @@
 package br.ufc.fintech.models;
 
-public abstract class Usuario {
+import java.io.Serializable;
 
+public abstract class Usuario implements Serializable {
+
+	private static final long serialVersionUID = 4237985598699995586L;
 	private String idUsuario;
 	private String nomeCompleto;
 	private String senhaHash;

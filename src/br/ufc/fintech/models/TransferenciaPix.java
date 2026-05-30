@@ -1,8 +1,11 @@
 package br.ufc.fintech.models;
+
 import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
+import br.ufc.fintech.interfaces.Auditoria;
 
-public class TransferenciaPix extends OperacaoFinanceira {
+public class TransferenciaPix extends OperacaoFinanceira implements Auditoria {
 
+	private static final long serialVersionUID = -4697163426052905602L;
 	private String chavePixDestino;
 	private String bancoDestino;
 	
@@ -27,6 +30,7 @@ public class TransferenciaPix extends OperacaoFinanceira {
 		registrarLogOperacao();
 	}
 	
+	@Override
 	public void registrarLogOperacao() {
 		System.out.println("PIX REALIZADO - Valor: R$ " + getValor() + " | Chave Destino: " + this.chavePixDestino + " (" + this.bancoDestino + ")");
 	}
