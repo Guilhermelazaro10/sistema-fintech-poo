@@ -1,57 +1,69 @@
 package br.ufc.fintech.models;
 
+import java.time.LocalDateTime;
+
 import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
 import br.ufc.fintech.interfaces.Auditoria;
 
-public class PagamentoDAS extends OperacaoFinanceira implements Auditoria {
+public final class PagamentoDAS extends OperacaoFinanceira implements Auditoria {
 
-	private static final long serialVersionUID = -6983128475171477206L;
-	private String mesReferencia;
-	private String cnpjPagador;
-	private String codigoBarras;
-	
-	public PagamentoDAS(String idTransacao, double valor, ContaBancaria contaOrigem, String mesReferencia, String cnpjPagador, String codigoBarras) {
-		super(idTransacao, valor, contaOrigem);
-		this.mesReferencia = mesReferencia;
-		this.cnpjPagador = cnpjPagador;
-		this.codigoBarras = codigoBarras;
-	}
+    private static final long serialVersionUID = -6983128475171477206L;
 
-	@Override
-	public void executar() throws Exception {
+    private final String mesReferencia;
+    private final String cnpjPagador;
+    private final String codigoBarras;
 
-		if (!validarCodigoBarras()) {
-			throw new TransacaoNaoAutorizadaException("Operação cancelada: Código de barras inválido.");
-		}
-		
-		if (getContaOrigem().getSaldo() < getValor()) {
-			throw new TransacaoNaoAutorizadaException("Operação cancelada: Saldo insuficiente para pagar o DAS.");
-		}
-		
-		getContaOrigem().sacar(getValor());
-		
-		registrarLogOperacao();
-	}
-	
-	@Override
-	public void registrarLogOperacao() {
-		System.out.println("PAGAMENTO DAS REALIZADO - Valor: R$ " + getValor() + " | CNPJ: " + this.cnpjPagador + " | Ref: " + this.mesReferencia);
-	}
-	
-	public boolean validarCodigoBarras() {
-		return this.codigoBarras != null && !this.codigoBarras.trim().isEmpty();
-	}
+    public PagamentoDAS(String idTransacao, double valor, ContaBancaria contaOrigem,
+                        String mesReferencia, String cnpjPagador, String codigoBarras)
+            throws TransacaoNaoAutorizadaException {
+        super(idTransacao, valor, contaOrigem);
+        this.mesReferencia = validarTexto(mesReferencia, "Mes de referencia");
+        this.cnpjPagador = validarTexto(cnpjPagador, "CNPJ pagador");
+        this.codigoBarras = validarTexto(codigoBarras, "Codigo de barras");
+    }
 
-	public String getMesReferencia() {
-		return mesReferencia;
-	}
+    // usado ao recarregar o historico do arquivo
+    public PagamentoDAS(String idTransacao, double valor, ContaBancaria contaOrigem,
+                        String mesReferencia, String cnpjPagador, String codigoBarras,
+                        LocalDateTime dataHora, boolean executada) throws TransacaoNaoAutorizadaException {
+        super(idTransacao, valor, contaOrigem, dataHora, executada);
+        this.mesReferencia = validarTexto(mesReferencia, "Mes de referencia");
+        this.cnpjPagador = validarTexto(cnpjPagador, "CNPJ pagador");
+        this.codigoBarras = validarTexto(codigoBarras, "Codigo de barras");
+    }
 
-	public String getCnpjPagador() {
-		return cnpjPagador;
-	}
+    @Override
+    public void executar() throws TransacaoNaoAutorizadaException {
+        garantirNaoExecutada();
+        if (!(getContaOrigem().getTitular() instanceof UsuarioMEI mei)) {
+            throw new TransacaoNaoAutorizadaException("Operacao cancelada: DAS e exclusivo para titulares MEI.");
+        }
+        if (!mei.getCnpj().equals(cnpjPagador)) {
+            throw new TransacaoNaoAutorizadaException("Operacao cancelada: CNPJ pagador nao pertence ao titular ativo.");
+        }
+        if (getContaOrigem().getSaldo() < getValor()) {
+            throw new TransacaoNaoAutorizadaException("Operacao cancelada: Saldo insuficiente para pagar o DAS.");
+        }
+        getContaOrigem().sacar(getValor());
+        marcarComoExecutada();
+        registrarLogOperacao();
+    }
 
-	public String getCodigoBarras() {
-		return codigoBarras;
-	}
+    @Override
+    public void registrarLogOperacao() {
+        System.out.println("PAGAMENTO DAS REALIZADO - Valor: R$ " + getValor()
+                + " | CNPJ: " + cnpjPagador + " | Ref: " + mesReferencia);
+    }
 
+    public String getMesReferencia() {
+        return mesReferencia;
+    }
+
+    public String getCnpjPagador() {
+        return cnpjPagador;
+    }
+
+    public String getCodigoBarras() {
+        return codigoBarras;
+    }
 }

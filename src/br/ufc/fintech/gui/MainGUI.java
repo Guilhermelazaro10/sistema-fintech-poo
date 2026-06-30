@@ -1,53 +1,76 @@
 package br.ufc.fintech.gui;
 
-import javafx.application.Application;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
 
-public class MainGUI extends Application {
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
-    @Override
-    public void start(Stage palcoPrincipal) {
-        palcoPrincipal.setTitle("Banco Digital Fintech UFC");
+import br.ufc.fintech.system.SistemaFintech;
 
-        Label titulo = new Label("Bem-vindo à Fintech UFC");
-        titulo.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;");
+public class MainGUI {
 
-        Label subtitulo = new Label("Selecione o tipo de conta para iniciar:");
-        subtitulo.setStyle("-fx-font-size: 14px; -fx-text-fill: #7f8c8d;");
+    public static void abrirTelaInicial() {
+        try {
+            SistemaFintech.getInstancia().carregarDadosDeArquivo();
+        } catch (Exception erro) {
+            GuiAlerta.aviso("Dados nao carregados",
+                    "Nao foi possivel carregar o arquivo de dados: " + erro.getMessage());
+        }
 
-        Button btnContaPessoal = new Button("Conta Pessoal (Pessoa Física)");
-        btnContaPessoal.setStyle("-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 20; -fx-background-radius: 5;");
-        
-        Button btnContaEmpresarial = new Button("Conta Empresarial (MEI)");
-        btnContaEmpresarial.setStyle("-fx-background-color: #2ecc71; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 20; -fx-background-radius: 5;");
+        JFrame janela = new JFrame("Banco Digital Fintech UFC");
+        janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        janela.setSize(560, 650);
+        janela.setMinimumSize(new Dimension(520, 600));
+        janela.setLocationRelativeTo(null);
 
-        // Lógica de ligação aos botões
-        btnContaPessoal.setOnAction(e -> {
-            JanelaCadastro janela = new JanelaCadastro();
-            janela.abrir("Conta Pessoal");
-        });
+        JPanel centro = new JPanel();
+        centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
+        centro.setBackground(Color.WHITE);
+        centro.setBorder(BorderFactory.createEmptyBorder(70, 60, 70, 60));
 
-        btnContaEmpresarial.setOnAction(e -> {
-            JanelaCadastro janela = new JanelaCadastro();
-            janela.abrir("Conta Empresarial MEI");
-        });
+        JLabel marca = ComponentesGui.rotulo("Fintech UFC", 15, Font.BOLD, ComponentesGui.PRIMARIA);
+        JLabel titulo = ComponentesGui.rotulo("Banco Digital", 34, Font.BOLD, ComponentesGui.AZUL_ESCURO);
+        JLabel subtitulo = ComponentesGui.rotulo(
+                "Sua conta moderna, segura e simples para movimentar dinheiro.",
+                14, Font.PLAIN, ComponentesGui.CINZA_TEXTO);
 
-        VBox layout = new VBox(20);
-        layout.setAlignment(Pos.CENTER);
-        layout.getChildren().addAll(titulo, subtitulo, btnContaPessoal, btnContaEmpresarial);
+        JButton btnLogin = ComponentesGui.botao("Acessar minha conta (Login)", ComponentesGui.PRIMARIA);
+        JButton btnPf = ComponentesGui.botao("Abrir conta PF", ComponentesGui.ESMERALDA);
+        JButton btnMei = ComponentesGui.botao("Abrir conta MEI (Empresarial)", ComponentesGui.AZUL_ESCURO);
 
-        Scene cena = new Scene(layout, 500, 400);
-        
-        palcoPrincipal.setScene(cena);
-        palcoPrincipal.show();
+        btnLogin.addActionListener(evento -> new JanelaLogin(janela).setVisible(true));
+        btnPf.addActionListener(evento -> new JanelaCadastro("PF", janela).setVisible(true));
+        btnMei.addActionListener(evento -> new JanelaCadastro("MEI", janela).setVisible(true));
+
+        centro.add(marca);
+        centro.add(ComponentesGui.espaco(6));
+        centro.add(titulo);
+        centro.add(ComponentesGui.espaco(10));
+        centro.add(subtitulo);
+        centro.add(ComponentesGui.espaco(34));
+        centro.add(btnLogin);
+        centro.add(ComponentesGui.espaco(12));
+        centro.add(btnPf);
+        centro.add(ComponentesGui.espaco(12));
+        centro.add(btnMei);
+
+        JPanel raiz = new JPanel(new BorderLayout());
+        raiz.setBackground(Color.WHITE);
+        raiz.add(centro, BorderLayout.CENTER);
+
+        janela.setContentPane(raiz);
+        janela.setVisible(true);
     }
 
     public static void main(String[] args) {
-        launch(args);
+        SwingUtilities.invokeLater(MainGUI::abrirTelaInicial);
     }
 }

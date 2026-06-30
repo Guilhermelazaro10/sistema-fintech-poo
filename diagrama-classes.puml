@@ -1,0 +1,217 @@
+@startuml SistemaFintech
+title Sistema Fintech - Diagrama de Classes
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+hide empty members
+
+' ======================= MODELS =======================
+package "br.ufc.fintech.models" {
+
+    abstract class Usuario {
+        - idUsuario : String
+        - nomeCompleto : String
+        - senha : String
+        - endereco : String
+        + autenticar(senha : String) : boolean
+        + {abstract} getDocumento() : String
+        + {abstract} getTipoConta() : TipoConta
+        + getIdUsuario() : String
+        + getNomeCompleto() : String
+        + getEndereco() : String
+        + setEndereco(endereco : String) : void
+    }
+
+    class UsuarioPessoaFisica {
+        - cpf : String
+        - ocupacaoPrincipal : String
+        + getCpf() : String
+        + getOcupacaoPrincipal() : String
+        + atualizarOcupacao(novaOcupacao : String) : void
+        + getDocumento() : String
+        + getTipoConta() : TipoConta
+    }
+
+    class UsuarioMEI {
+        - cnpj : String
+        - nomeFantasia : String
+        - dataFormalizacao : LocalDate
+        + getCnpj() : String
+        + getNomeFantasia() : String
+        + getDataFormalizacao() : LocalDate
+        + getTempoFormalizacao() : int
+        + getDocumento() : String
+        + getTipoConta() : TipoConta
+    }
+
+    enum TipoConta {
+        PESSOAL
+        EMPRESARIAL_MEI
+        + getDescricao() : String
+    }
+
+    abstract class ContaBancaria {
+        - numeroAgencia : String
+        - numeroConta : String
+        - titular : Usuario
+        - saldo : double
+        + depositar(valor : double) : void
+        + sacar(valor : double) : void
+        + getSaldo() : double
+        + getTitular() : Usuario
+        + getNumeroAgencia() : String
+        + getNumeroConta() : String
+        + {abstract} calcularTaxaManutencao() : double
+    }
+
+    class ContaPessoal {
+        - limiteChequeEspecial : double
+        + calcularTaxaManutencao() : double
+        + renderJurosMensais(taxa : double) : void
+        + utilizarChequeEspecial(valor : double) : void
+        + getLimiteChequeEspecial() : double
+    }
+
+    class ContaEmpresarial {
+        - faturamentoAnualAcumulado : double
+        - limiteFaturamentoAnual : double = 81000.00
+        - statusCNPJAtivo : boolean
+        + calcularTaxaManutencao() : double
+        + registrarReceita(valor : double) : void
+        + gerarExtratoFiscal() : String
+        + registrarLogOperacao() : void
+        + alterarStatusCNPJ(status : boolean) : void
+        + isStatusCNPJAtivo() : boolean
+    }
+
+    abstract class OperacaoFinanceira {
+        - idTransacao : String
+        - valor : double
+        - dataHoraOperacao : LocalDateTime
+        - contaOrigem : ContaBancaria
+        - executada : boolean
+        + {abstract} executar() : void
+        + getValor() : double
+        + getDataHora() : LocalDateTime
+        + getContaOrigem() : ContaBancaria
+        + isExecutada() : boolean
+        + gerarComprovantePagamento() : String
+    }
+
+    class TransferenciaPix {
+        - chavePixDestino : String
+        - bancoDestino : String
+        + executar() : void
+        + validarChavePix() : boolean
+        + registrarLogOperacao() : void
+    }
+
+    class PagamentoDAS {
+        - mesReferencia : String
+        - cnpjPagador : String
+        - codigoBarras : String
+        + executar() : void
+        + registrarLogOperacao() : void
+    }
+}
+
+' ===================== INTERFACES =====================
+package "br.ufc.fintech.interfaces" {
+    interface Tributavel {
+        + gerarExtratoFiscal() : String
+    }
+    interface Auditoria {
+        + registrarLogOperacao() : void
+    }
+}
+
+' ===================== EXCEPTIONS =====================
+package "br.ufc.fintech.exceptions" {
+    class TransacaoNaoAutorizadaException
+    class LimiteFaturamentoAnualExcedidoException
+}
+
+' ======================= SYSTEM =======================
+package "br.ufc.fintech.system" {
+
+    class SistemaFintech <<Singleton>> {
+        - contasRegistradas : List<ContaBancaria>
+        - historicoOperacoes : List<OperacaoFinanceira>
+        - arquivoBancoDados : Path = "dados_banco.csv"
+        - contaAtiva : ContaBancaria
+        - usuarioAtivo : Usuario
+        + {static} getInstancia() : SistemaFintech
+        + iniciarSistema() : void
+        + abrirNovaConta(conta : ContaBancaria) : void
+        + removerContaAtiva() : void
+        + processarOperacao(operacao : OperacaoFinanceira) : void
+        + autenticar(documento : String, senha : String) : boolean
+        + depositar(valor : double) : void
+        + registrarReceita(valor : double) : void
+        + realizarPix(chave : String, banco : String, valor : double) : TransferenciaPix
+        + pagarDAS(mes : String, codigo : String, valor : double) : PagamentoDAS
+        + salvarDadosEmArquivo() : void
+        + carregarDadosDeArquivo() : void
+    }
+
+    class ContaUsuarioFactory <<Factory>> {
+        + {static} criarPessoaFisica(...) : CadastroConta
+        + {static} criarMEI(...) : CadastroConta
+    }
+}
+
+' ========================= GUI ========================
+package "br.ufc.fintech.gui" {
+    class Launcher
+    class MainGUI
+    class JanelaLogin
+    class JanelaCadastro
+    class JanelaDashboard
+    class JanelaExtratoFiscal
+    class GuiAlerta
+    class ComponentesGui
+}
+
+' ===================== HERANCA ========================
+Usuario <|-- UsuarioPessoaFisica
+Usuario <|-- UsuarioMEI
+ContaBancaria <|-- ContaPessoal
+ContaBancaria <|-- ContaEmpresarial
+OperacaoFinanceira <|-- TransferenciaPix
+OperacaoFinanceira <|-- PagamentoDAS
+Exception <|-- TransacaoNaoAutorizadaException
+Exception <|-- LimiteFaturamentoAnualExcedidoException
+
+' ============== IMPLEMENTACAO DE INTERFACE =============
+ContaEmpresarial ..|> Tributavel
+ContaEmpresarial ..|> Auditoria
+TransferenciaPix ..|> Auditoria
+PagamentoDAS ..|> Auditoria
+
+' ==================== ASSOCIACOES =====================
+ContaBancaria "1" --> "1" Usuario : titular
+OperacaoFinanceira "*" --> "1" ContaBancaria : contaOrigem
+SistemaFintech "1" o--> "*" ContaBancaria : contasRegistradas
+SistemaFintech "1" o--> "*" OperacaoFinanceira : historicoOperacoes
+
+' ==================== DEPENDENCIAS ====================
+Usuario ..> TipoConta
+ContaUsuarioFactory ..> ContaBancaria
+ContaUsuarioFactory ..> Usuario
+ContaEmpresarial ..> LimiteFaturamentoAnualExcedidoException : <<throws>>
+TransferenciaPix ..> TransacaoNaoAutorizadaException : <<throws>>
+PagamentoDAS ..> TransacaoNaoAutorizadaException : <<throws>>
+
+' ===================== FLUXO GUI ======================
+Launcher ..> MainGUI
+MainGUI ..> JanelaLogin
+MainGUI ..> JanelaCadastro
+JanelaLogin ..> JanelaDashboard
+JanelaCadastro ..> JanelaDashboard
+JanelaDashboard ..> JanelaExtratoFiscal
+JanelaDashboard ..> SistemaFintech
+JanelaLogin ..> SistemaFintech
+JanelaCadastro ..> SistemaFintech
+
+@enduml

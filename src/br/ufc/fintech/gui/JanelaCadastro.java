@@ -1,55 +1,103 @@
 package br.ufc.fintech.gui;
 
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
-import javafx.scene.control.*;
-import javafx.scene.layout.GridPane;
-import javafx.stage.Stage;
+import java.awt.Color;
 
-public class JanelaCadastro {
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 
-    public void abrir(String tipoConta) {
-        Stage palcoCadastro = new Stage();
-        palcoCadastro.setTitle("Registo de " + tipoConta);
+import br.ufc.fintech.system.SistemaFintech;
 
-        GridPane grid = new GridPane();
-        grid.setPadding(new Insets(20));
-        grid.setVgap(15);
-        grid.setHgap(10);
-        grid.setAlignment(Pos.CENTER);
+public class JanelaCadastro extends JDialog {
 
-        // Campos do formulário
-        TextField txtNome = new TextField();
-        txtNome.setPromptText("Nome Completo");
+    private final boolean cadastroMei;
+    private final JFrame origem;
 
-        TextField txtDocumento = new TextField();
-        txtDocumento.setPromptText(tipoConta.contains("MEI") ? "CNPJ" : "CPF");
+    private final JTextField nome = ComponentesGui.campo();
+    private final JPasswordField senha = ComponentesGui.campoSenha();
+    private final JTextField endereco = ComponentesGui.campo();
+    private final JTextField documento = ComponentesGui.campo();
+    private final JTextField campoExtra = ComponentesGui.campo();
 
-        PasswordField txtSenha = new PasswordField();
-        txtSenha.setPromptText("Senha");
+    public JanelaCadastro(String tipoConta, JFrame origem) {
+        super(origem, "Abrir Conta", true);
+        this.cadastroMei = tipoConta != null && tipoConta.toUpperCase().contains("MEI");
+        this.origem = origem;
+        montarTela();
+    }
 
-        Button btnSalvar = new Button("Concluir Registo");
-        btnSalvar.setStyle("-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold;");
+    private void montarTela() {
+        setTitle(cadastroMei ? "Abrir Conta MEI" : "Abrir Conta PF");
+        setSize(520, 580);
+        setLocationRelativeTo(origem);
 
-        // Adicionar elementos ao Grid
-        grid.add(new Label("Nome:"), 0, 0);
-        grid.add(txtNome, 1, 0);
-        grid.add(new Label(tipoConta.contains("MEI") ? "CNPJ:" : "CPF:"), 0, 1);
-        grid.add(txtDocumento, 1, 1);
-        grid.add(new Label("Senha:"), 0, 2);
-        grid.add(txtSenha, 1, 2);
-        grid.add(btnSalvar, 1, 3);
+        JPanel painel = new JPanel();
+        painel.setLayout(new BoxLayout(painel, BoxLayout.Y_AXIS));
+        painel.setBackground(Color.WHITE);
+        painel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
 
-        // Ação do botão salvar
-        btnSalvar.setOnAction(e -> {
-            System.out.println("Registando " + tipoConta + ": " + txtNome.getText());
-            // Aqui poderás futuramente chamar a lógica da tua base de dados
-            palcoCadastro.close(); 
-        });
+        painel.add(ComponentesGui.titulo(cadastroMei ? "Abra sua conta empresarial" : "Abra sua conta pessoal"));
+        painel.add(ComponentesGui.espaco(6));
+        painel.add(ComponentesGui.subtitulo(cadastroMei ? "Cadastro MEI - Fintech UFC" : "Cadastro PF - Fintech UFC"));
+        painel.add(ComponentesGui.espaco(20));
 
-        Scene cena = new Scene(grid, 400, 300);
-        palcoCadastro.setScene(cena);
-        palcoCadastro.show();
+        adicionarCampo(painel, "Nome completo", nome);
+        adicionarCampo(painel, "Senha", senha);
+        adicionarCampo(painel, "Endereco (Cidade/Estado)", endereco);
+        adicionarCampo(painel, cadastroMei ? "CNPJ" : "CPF", documento);
+        adicionarCampo(painel, cadastroMei ? "Nome fantasia" : "Profissao", campoExtra);
+        painel.add(ComponentesGui.espaco(10));
+
+        JButton salvar = ComponentesGui.botao(cadastroMei ? "Criar conta MEI" : "Criar conta PF",
+                cadastroMei ? ComponentesGui.AZUL_ESCURO : ComponentesGui.ESMERALDA);
+        salvar.addActionListener(evento -> salvarCadastro());
+        painel.add(salvar);
+
+        setContentPane(new JScrollPane(painel));
+    }
+
+    private void adicionarCampo(JPanel painel, String rotulo, JComponent campo) {
+        painel.add(ComponentesGui.rotuloCampo(rotulo));
+        painel.add(ComponentesGui.espaco(4));
+        painel.add(campo);
+        painel.add(ComponentesGui.espaco(12));
+    }
+
+    private void salvarCadastro() {
+        try {
+            validarCampos();
+            String senhaTexto = new String(senha.getPassword());
+
+            if (cadastroMei) {
+                SistemaFintech.getInstancia().criarContaMEI(nome.getText(), senhaTexto, endereco.getText(),
+                        documento.getText(), campoExtra.getText());
+            } else {
+                SistemaFintech.getInstancia().criarContaPessoaFisica(nome.getText(), senhaTexto, endereco.getText(),
+                        documento.getText(), campoExtra.getText());
+            }
+
+            dispose();
+            if (origem != null) {
+                origem.dispose();
+            }
+            JanelaDashboard.abrir();
+        } catch (Exception erro) {
+            GuiAlerta.erro("Nao foi possivel concluir o cadastro", erro.getMessage());
+        }
+    }
+
+    private void validarCampos() {
+        if (nome.getText().trim().isEmpty() || new String(senha.getPassword()).trim().isEmpty()
+                || endereco.getText().trim().isEmpty() || documento.getText().trim().isEmpty()
+                || campoExtra.getText().trim().isEmpty()) {
+            throw new IllegalArgumentException("Preencha todos os campos para abrir a conta.");
+        }
     }
 }
