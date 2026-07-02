@@ -2,12 +2,11 @@ package br.ufc.fintech.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.File;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,14 +20,14 @@ import br.ufc.fintech.system.SistemaFintech;
 class SistemaFintechTest {
 
     private SistemaFintech sistema;
-    private Path arquivoTemporario;
+    private File arquivoTemporario;
 
     @BeforeEach
     void setUp() throws Exception {
-        sistema = SistemaFintech.getInstancia();
-        arquivoTemporario = Files.createTempFile("fintech-test-", ".csv");
-        Files.deleteIfExists(arquivoTemporario);
-        sistema.configurarArquivoDados(arquivoTemporario);
+        sistema = new SistemaFintech();
+        arquivoTemporario = File.createTempFile("fintech-test-", ".csv");
+        arquivoTemporario.delete();
+        sistema.configurarArquivoDados(arquivoTemporario.getPath());
         sistema.limparSessao();
         sistema.carregarDadosDeArquivo();
     }
@@ -36,19 +35,14 @@ class SistemaFintechTest {
     @AfterEach
     void tearDown() throws Exception {
         sistema.limparSessao();
-        Files.deleteIfExists(arquivoTemporario);
-    }
-
-    @Test
-    void deveSerSingleton() {
-        assertSame(sistema, SistemaFintech.getInstancia());
+        arquivoTemporario.delete();
     }
 
     @Test
     void deveCriarContaPessoaFisicaEAutenticar() throws Exception {
         sistema.criarContaPessoaFisica("Cliente PF", "senha123", "CE", "123.456.789-00", "Analista");
 
-        assertTrue(sistema.getUsuarioAtivo().isPresent());
+        assertNotNull(sistema.getUsuarioAtivo());
         assertTrue(sistema.autenticar("123.456.789-00", "senha123"));
         assertFalse(sistema.autenticar("123.456.789-00", "senhaErrada"));
     }
@@ -64,7 +58,7 @@ class SistemaFintechTest {
         assertEquals(1, sistema.getContasRegistradas().size());
         assertTrue(sistema.autenticar("123.456.789-00", "senha123"));
 
-        ContaBancaria conta = sistema.getContaAtiva().orElseThrow();
+        ContaBancaria conta = sistema.getContaAtiva();
         assertEquals(250.0, conta.getSaldo());
     }
 
@@ -79,7 +73,7 @@ class SistemaFintechTest {
 
         assertEquals(1, sistema.getHistoricoOperacoes().size());
         assertTrue(sistema.autenticar("123.456.789-00", "senha123"));
-        assertEquals(60.0, sistema.getContaAtiva().orElseThrow().getSaldo());
+        assertEquals(60.0, sistema.getContaAtiva().getSaldo());
     }
 
     @Test
@@ -89,7 +83,7 @@ class SistemaFintechTest {
 
         sistema.realizarPix("cliente@pix.com", "Banco UFC", 40.0);
 
-        assertEquals(60.0, sistema.getContaAtiva().orElseThrow().getSaldo());
+        assertEquals(60.0, sistema.getContaAtiva().getSaldo());
         assertEquals(1, sistema.getHistoricoOperacoes().size());
     }
 
@@ -115,7 +109,7 @@ class SistemaFintechTest {
         sistema.carregarDadosDeArquivo();
         assertTrue(sistema.autenticar("11.111.111/0001-11", "senha123"));
 
-        ContaEmpresarial conta = (ContaEmpresarial) sistema.getContaAtiva().orElseThrow();
+        ContaEmpresarial conta = (ContaEmpresarial) sistema.getContaAtiva();
         assertEquals(5000.0, conta.getFaturamentoAnualAcumulado());
         assertEquals(5000.0, conta.getSaldo());
     }
@@ -134,6 +128,6 @@ class SistemaFintechTest {
 
         assertThrows(TransacaoNaoAutorizadaException.class,
                 () -> sistema.pagarDAS("05/2026", "123456789", 50.0));
-        assertEquals(100.0, sistema.getContaAtiva().orElseThrow().getSaldo());
+        assertEquals(100.0, sistema.getContaAtiva().getSaldo());
     }
 }

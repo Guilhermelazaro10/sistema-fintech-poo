@@ -1,7 +1,6 @@
 package br.ufc.fintech.gui;
 
 import java.awt.Color;
-import java.awt.Dimension;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -17,12 +16,14 @@ import br.ufc.fintech.system.SistemaFintech;
 public class JanelaLogin extends JDialog {
 
     private final JFrame origem;
+    private final SistemaFintech sistema;
     private final JTextField documento = ComponentesGui.campo();
     private final JPasswordField senha = ComponentesGui.campoSenha();
 
-    public JanelaLogin(JFrame origem) {
+    public JanelaLogin(JFrame origem, SistemaFintech sistema) {
         super(origem, "Login - Fintech UFC", true);
         this.origem = origem;
+        this.sistema = sistema;
         montarTela();
     }
 
@@ -36,7 +37,7 @@ public class JanelaLogin extends JDialog {
         painel.setBorder(BorderFactory.createEmptyBorder(34, 40, 34, 40));
 
         JButton entrar = ComponentesGui.botao("Entrar na minha conta", ComponentesGui.PRIMARIA);
-        entrar.addActionListener(evento -> autenticar());
+        entrar.addActionListener(e -> autenticar());
 
         painel.add(ComponentesGui.titulo("Acesse sua conta"));
         painel.add(ComponentesGui.espaco(6));
@@ -57,7 +58,6 @@ public class JanelaLogin extends JDialog {
 
     private void autenticar() {
         try {
-            SistemaFintech sistema = SistemaFintech.getInstancia();
             sistema.carregarDadosDeArquivo();
 
             if (sistema.getContasRegistradas().isEmpty()) {
@@ -74,7 +74,7 @@ public class JanelaLogin extends JDialog {
             if (origem != null) {
                 origem.dispose();
             }
-            JanelaDashboard.abrir();
+            JanelaDashboard.abrir(sistema);
         } catch (Exception erro) {
             GuiAlerta.erro("Erro ao fazer login", erro.getMessage());
         }

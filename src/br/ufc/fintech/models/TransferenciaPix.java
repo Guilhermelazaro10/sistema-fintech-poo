@@ -5,9 +5,7 @@ import java.time.LocalDateTime;
 import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
 import br.ufc.fintech.interfaces.Auditoria;
 
-public final class TransferenciaPix extends OperacaoFinanceira implements Auditoria {
-
-    private static final long serialVersionUID = -4697163426052905602L;
+public class TransferenciaPix extends OperacaoFinanceira implements Auditoria {
 
     private final String chavePixDestino;
     private final String bancoDestino;

@@ -1,14 +1,10 @@
 package br.ufc.fintech.models;
 
-import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
 
-public abstract class OperacaoFinanceira implements Serializable {
-
-    private static final long serialVersionUID = -8422634801164811172L;
+public abstract class OperacaoFinanceira {
 
     private final String idTransacao;
     private final double valor;
@@ -25,43 +21,51 @@ public abstract class OperacaoFinanceira implements Serializable {
     protected OperacaoFinanceira(String idTransacao, double valor, ContaBancaria contaOrigem,
                                  LocalDateTime dataHoraOperacao, boolean executada)
             throws TransacaoNaoAutorizadaException {
+        if (valor <= 0) {
+            throw new TransacaoNaoAutorizadaException("Operacao cancelada: informe um valor maior que zero.");
+        }
+        if (contaOrigem == null) {
+            throw new IllegalArgumentException("Conta de origem e obrigatoria.");
+        }
+        if (dataHoraOperacao == null) {
+            throw new IllegalArgumentException("Data e hora sao obrigatorias.");
+        }
         this.idTransacao = validarTexto(idTransacao, "ID da transacao");
-        ContaBancaria.validarValorPositivo(valor, "Operacao");
         this.valor = valor;
-        this.contaOrigem = Objects.requireNonNull(contaOrigem, "Conta de origem e obrigatoria.");
-        this.dataHoraOperacao = Objects.requireNonNull(dataHoraOperacao, "Data e hora sao obrigatorias.");
+        this.contaOrigem = contaOrigem;
+        this.dataHoraOperacao = dataHoraOperacao;
         this.executada = executada;
     }
 
     public abstract void executar() throws TransacaoNaoAutorizadaException;
 
-    protected final void garantirNaoExecutada() throws TransacaoNaoAutorizadaException {
+    protected void garantirNaoExecutada() throws TransacaoNaoAutorizadaException {
         if (executada) {
             throw new TransacaoNaoAutorizadaException("Operacao cancelada: transacao ja executada.");
         }
     }
 
-    protected final void marcarComoExecutada() {
+    protected void marcarComoExecutada() {
         this.executada = true;
     }
 
-    public final String getIdTransacao() {
+    public String getIdTransacao() {
         return idTransacao;
     }
 
-    public final double getValor() {
+    public double getValor() {
         return valor;
     }
 
-    public final ContaBancaria getContaOrigem() {
+    public ContaBancaria getContaOrigem() {
         return contaOrigem;
     }
 
-    public final LocalDateTime getDataHora() {
+    public LocalDateTime getDataHora() {
         return dataHoraOperacao;
     }
 
-    public final boolean isExecutada() {
+    public boolean isExecutada() {
         return executada;
     }
 

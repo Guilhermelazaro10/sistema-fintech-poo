@@ -5,10 +5,9 @@ import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
 import br.ufc.fintech.interfaces.Auditoria;
 import br.ufc.fintech.interfaces.Tributavel;
 
-public final class ContaEmpresarial extends ContaBancaria implements Tributavel, Auditoria {
+public class ContaEmpresarial extends ContaBancaria implements Tributavel, Auditoria {
 
-    private static final long serialVersionUID = 4046692821916704055L;
-    private static final double LIMITE_FATURAMENTO_ANUAL_PADRAO = 81_000.00;
+    private static final double LIMITE_FATURAMENTO_ANUAL_PADRAO = 81000.00;
 
     private double faturamentoAnualAcumulado;
     private final double limiteFaturamentoAnual;
@@ -49,7 +48,9 @@ public final class ContaEmpresarial extends ContaBancaria implements Tributavel,
 
     public void registrarReceita(double valor)
             throws LimiteFaturamentoAnualExcedidoException, TransacaoNaoAutorizadaException {
-        validarValorPositivo(valor, "Receita");
+        if (valor <= 0) {
+            throw new TransacaoNaoAutorizadaException("Receita cancelada: informe um valor maior que zero.");
+        }
         if (faturamentoAnualAcumulado + valor > limiteFaturamentoAnual) {
             throw new LimiteFaturamentoAnualExcedidoException(
                     "Atencao: a transacao excede o teto de faturamento anual de R$ 81.000,00.");

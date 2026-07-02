@@ -2,9 +2,7 @@ package br.ufc.fintech.models;
 
 import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
 
-public final class ContaPessoal extends ContaBancaria {
-
-    private static final long serialVersionUID = 6163940088356059396L;
+public class ContaPessoal extends ContaBancaria {
 
     private double limiteChequeEspecial;
 

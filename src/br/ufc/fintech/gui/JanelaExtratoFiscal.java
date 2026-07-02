@@ -13,19 +13,20 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
-import br.ufc.fintech.interfaces.Tributavel;
 import br.ufc.fintech.models.ContaEmpresarial;
 import br.ufc.fintech.models.UsuarioMEI;
 import br.ufc.fintech.system.SistemaFintech;
 
 public class JanelaExtratoFiscal extends JDialog {
 
+    private final SistemaFintech sistema;
     private final ContaEmpresarial conta;
     private final Runnable aoAtualizar;
     private final JTextArea area = new JTextArea();
 
-    public JanelaExtratoFiscal(JFrame origem, ContaEmpresarial conta, Runnable aoAtualizar) {
+    public JanelaExtratoFiscal(JFrame origem, SistemaFintech sistema, ContaEmpresarial conta, Runnable aoAtualizar) {
         super(origem, "Extrato Fiscal - MEI", true);
+        this.sistema = sistema;
         this.conta = conta;
         this.aoAtualizar = aoAtualizar;
         montarTela(origem);
@@ -53,13 +54,13 @@ public class JanelaExtratoFiscal extends JDialog {
                 BorderFactory.createEmptyBorder(12, 12, 12, 12)));
 
         JButton registrar = ComponentesGui.botao("Registrar Receita", ComponentesGui.ESMERALDA);
-        registrar.addActionListener(evento -> registrarReceita());
+        registrar.addActionListener(e -> registrarReceita());
 
         JButton alternarCnpj = ComponentesGui.botao("Ativar / Inativar CNPJ", ComponentesGui.PRIMARIA);
-        alternarCnpj.addActionListener(evento -> alternarStatusCnpj());
+        alternarCnpj.addActionListener(e -> alternarStatusCnpj());
 
         JButton fechar = ComponentesGui.botao("Fechar", ComponentesGui.AZUL_ESCURO);
-        fechar.addActionListener(evento -> dispose());
+        fechar.addActionListener(e -> dispose());
 
         JPanel botoes = new JPanel();
         botoes.setLayout(new BoxLayout(botoes, BoxLayout.Y_AXIS));
@@ -85,7 +86,7 @@ public class JanelaExtratoFiscal extends JDialog {
             return;
         }
         try {
-            SistemaFintech.getInstancia().registrarReceita(lerValor(entrada));
+            sistema.registrarReceita(lerValor(entrada));
             atualizarTexto();
             if (aoAtualizar != null) {
                 aoAtualizar.run();
@@ -99,7 +100,7 @@ public class JanelaExtratoFiscal extends JDialog {
     private void alternarStatusCnpj() {
         conta.alterarStatusCNPJ(!conta.isStatusCNPJAtivo());
         try {
-            SistemaFintech.getInstancia().salvarDadosEmArquivo();
+            sistema.salvarDadosEmArquivo();
         } catch (Exception erro) {
             GuiAlerta.aviso("Dados nao salvos", "Nao foi possivel salvar a alteracao: " + erro.getMessage());
         }
@@ -107,13 +108,11 @@ public class JanelaExtratoFiscal extends JDialog {
     }
 
     private void atualizarTexto() {
-        Tributavel tributavel = conta;
-        StringBuilder texto = new StringBuilder(tributavel.gerarExtratoFiscal());
+        UsuarioMEI mei = (UsuarioMEI) conta.getTitular();
+        StringBuilder texto = new StringBuilder(conta.gerarExtratoFiscal());
         texto.append("\n\nSaldo atual: R$ ").append(conta.getSaldo());
         texto.append("\nTaxa de manutencao mensal: R$ ").append(conta.calcularTaxaManutencao());
-        if (conta.getTitular() instanceof UsuarioMEI mei) {
-            texto.append("\nTempo de formalizacao: ").append(mei.getTempoFormalizacao()).append(" ano(s)");
-        }
+        texto.append("\nTempo de formalizacao: ").append(mei.getTempoFormalizacao()).append(" ano(s)");
         area.setText(texto.toString());
     }
 

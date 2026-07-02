@@ -13,12 +13,14 @@ import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 
+import br.ufc.fintech.models.TipoConta;
 import br.ufc.fintech.system.SistemaFintech;
 
 public class JanelaCadastro extends JDialog {
 
     private final boolean cadastroMei;
     private final JFrame origem;
+    private final SistemaFintech sistema;
 
     private final JTextField nome = ComponentesGui.campo();
     private final JPasswordField senha = ComponentesGui.campoSenha();
@@ -26,10 +28,11 @@ public class JanelaCadastro extends JDialog {
     private final JTextField documento = ComponentesGui.campo();
     private final JTextField campoExtra = ComponentesGui.campo();
 
-    public JanelaCadastro(String tipoConta, JFrame origem) {
+    public JanelaCadastro(TipoConta tipoConta, JFrame origem, SistemaFintech sistema) {
         super(origem, "Abrir Conta", true);
-        this.cadastroMei = tipoConta != null && tipoConta.toUpperCase().contains("MEI");
+        this.cadastroMei = (tipoConta == TipoConta.EMPRESARIAL_MEI);
         this.origem = origem;
+        this.sistema = sistema;
         montarTela();
     }
 
@@ -57,7 +60,7 @@ public class JanelaCadastro extends JDialog {
 
         JButton salvar = ComponentesGui.botao(cadastroMei ? "Criar conta MEI" : "Criar conta PF",
                 cadastroMei ? ComponentesGui.AZUL_ESCURO : ComponentesGui.ESMERALDA);
-        salvar.addActionListener(evento -> salvarCadastro());
+        salvar.addActionListener(e -> salvarCadastro());
         painel.add(salvar);
 
         setContentPane(new JScrollPane(painel));
@@ -76,10 +79,10 @@ public class JanelaCadastro extends JDialog {
             String senhaTexto = new String(senha.getPassword());
 
             if (cadastroMei) {
-                SistemaFintech.getInstancia().criarContaMEI(nome.getText(), senhaTexto, endereco.getText(),
+                sistema.criarContaMEI(nome.getText(), senhaTexto, endereco.getText(),
                         documento.getText(), campoExtra.getText());
             } else {
-                SistemaFintech.getInstancia().criarContaPessoaFisica(nome.getText(), senhaTexto, endereco.getText(),
+                sistema.criarContaPessoaFisica(nome.getText(), senhaTexto, endereco.getText(),
                         documento.getText(), campoExtra.getText());
             }
 
@@ -87,7 +90,7 @@ public class JanelaCadastro extends JDialog {
             if (origem != null) {
                 origem.dispose();
             }
-            JanelaDashboard.abrir();
+            JanelaDashboard.abrir(sistema);
         } catch (Exception erro) {
             GuiAlerta.erro("Nao foi possivel concluir o cadastro", erro.getMessage());
         }

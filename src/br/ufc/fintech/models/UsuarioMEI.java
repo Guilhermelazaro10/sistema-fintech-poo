@@ -2,11 +2,8 @@ package br.ufc.fintech.models;
 
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.Objects;
 
-public final class UsuarioMEI extends Usuario {
-
-    private static final long serialVersionUID = 1032206466507573023L;
+public class UsuarioMEI extends Usuario {
 
     private final String cnpj;
     private final String nomeFantasia;
@@ -17,7 +14,10 @@ public final class UsuarioMEI extends Usuario {
         super(idUsuario, nomeCompleto, senha, endereco);
         this.cnpj = validarTexto(cnpj, "CNPJ");
         this.nomeFantasia = validarTexto(nomeFantasia, "Nome fantasia");
-        this.dataFormalizacao = Objects.requireNonNull(dataFormalizacao, "Data de formalizacao e obrigatoria.");
+        if (dataFormalizacao == null) {
+            throw new IllegalArgumentException("Data de formalizacao e obrigatoria.");
+        }
+        this.dataFormalizacao = dataFormalizacao;
     }
 
     @Override

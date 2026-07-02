@@ -11,15 +11,15 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
+import br.ufc.fintech.models.TipoConta;
 import br.ufc.fintech.system.SistemaFintech;
 
 public class MainGUI {
 
-    public static void abrirTelaInicial() {
+    public static void abrirTelaInicial(SistemaFintech sistema) {
         try {
-            SistemaFintech.getInstancia().carregarDadosDeArquivo();
+            sistema.carregarDadosDeArquivo();
         } catch (Exception erro) {
             GuiAlerta.aviso("Dados nao carregados",
                     "Nao foi possivel carregar o arquivo de dados: " + erro.getMessage());
@@ -46,9 +46,9 @@ public class MainGUI {
         JButton btnPf = ComponentesGui.botao("Abrir conta PF", ComponentesGui.ESMERALDA);
         JButton btnMei = ComponentesGui.botao("Abrir conta MEI (Empresarial)", ComponentesGui.AZUL_ESCURO);
 
-        btnLogin.addActionListener(evento -> new JanelaLogin(janela).setVisible(true));
-        btnPf.addActionListener(evento -> new JanelaCadastro("PF", janela).setVisible(true));
-        btnMei.addActionListener(evento -> new JanelaCadastro("MEI", janela).setVisible(true));
+        btnLogin.addActionListener(e -> new JanelaLogin(janela, sistema).setVisible(true));
+        btnPf.addActionListener(e -> new JanelaCadastro(TipoConta.PESSOAL, janela, sistema).setVisible(true));
+        btnMei.addActionListener(e -> new JanelaCadastro(TipoConta.EMPRESARIAL_MEI, janela, sistema).setVisible(true));
 
         centro.add(marca);
         centro.add(ComponentesGui.espaco(6));
@@ -68,9 +68,5 @@ public class MainGUI {
 
         janela.setContentPane(raiz);
         janela.setVisible(true);
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(MainGUI::abrirTelaInicial);
     }
 }

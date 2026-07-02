@@ -5,9 +5,7 @@ import java.time.LocalDateTime;
 import br.ufc.fintech.exceptions.TransacaoNaoAutorizadaException;
 import br.ufc.fintech.interfaces.Auditoria;
 
-public final class PagamentoDAS extends OperacaoFinanceira implements Auditoria {
-
-    private static final long serialVersionUID = -6983128475171477206L;
+public class PagamentoDAS extends OperacaoFinanceira implements Auditoria {
 
     private final String mesReferencia;
     private final String cnpjPagador;
@@ -35,9 +33,10 @@ public final class PagamentoDAS extends OperacaoFinanceira implements Auditoria 
     @Override
     public void executar() throws TransacaoNaoAutorizadaException {
         garantirNaoExecutada();
-        if (!(getContaOrigem().getTitular() instanceof UsuarioMEI mei)) {
+        if (!(getContaOrigem().getTitular() instanceof UsuarioMEI)) {
             throw new TransacaoNaoAutorizadaException("Operacao cancelada: DAS e exclusivo para titulares MEI.");
         }
+        UsuarioMEI mei = (UsuarioMEI) getContaOrigem().getTitular();
         if (!mei.getCnpj().equals(cnpjPagador)) {
             throw new TransacaoNaoAutorizadaException("Operacao cancelada: CNPJ pagador nao pertence ao titular ativo.");
         }

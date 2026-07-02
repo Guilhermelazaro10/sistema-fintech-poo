@@ -1,11 +1,6 @@
 package br.ufc.fintech.models;
 
-import java.io.Serializable;
-import java.util.Objects;
-
-public abstract class Usuario implements Serializable {
-
-    private static final long serialVersionUID = 4237985598699995586L;
+public abstract class Usuario {
 
     private final String idUsuario;
     private final String nomeCompleto;
@@ -19,7 +14,7 @@ public abstract class Usuario implements Serializable {
         this.endereco = validarTexto(endereco, "Endereco");
     }
 
-    public final boolean autenticar(String senha) {
+    public boolean autenticar(String senha) {
         return this.senha.equals(senha);
     }
 
@@ -27,23 +22,23 @@ public abstract class Usuario implements Serializable {
 
     public abstract TipoConta getTipoConta();
 
-    public final String getEndereco() {
+    public String getEndereco() {
         return endereco;
     }
 
-    public final void setEndereco(String endereco) {
+    public void setEndereco(String endereco) {
         this.endereco = validarTexto(endereco, "Endereco");
     }
 
-    public final String getIdUsuario() {
+    public String getIdUsuario() {
         return idUsuario;
     }
 
-    public final String getNomeCompleto() {
+    public String getNomeCompleto() {
         return nomeCompleto;
     }
 
-    public final String getSenha() {
+    public String getSenha() {
         return senha;
     }
 
@@ -55,18 +50,19 @@ public abstract class Usuario implements Serializable {
     }
 
     @Override
-    public final boolean equals(Object objeto) {
+    public boolean equals(Object objeto) {
         if (this == objeto) {
             return true;
         }
-        if (!(objeto instanceof Usuario usuario)) {
+        if (!(objeto instanceof Usuario)) {
             return false;
         }
+        Usuario usuario = (Usuario) objeto;
         return idUsuario.equals(usuario.idUsuario);
     }
 
     @Override
-    public final int hashCode() {
-        return Objects.hash(idUsuario);
+    public int hashCode() {
+        return idUsuario.hashCode();
     }
 }

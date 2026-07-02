@@ -32,14 +32,13 @@ import br.ufc.fintech.system.SistemaFintech;
 
 public class JanelaDashboard extends JFrame {
 
-    private final SistemaFintech sistema = SistemaFintech.getInstancia();
+    private final SistemaFintech sistema;
     private final NumberFormat moeda = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR"));
 
     private JLabel saldoLabel;
     private JTextArea comprovante;
 
-    public static void abrir() {
-        SistemaFintech sistema = SistemaFintech.getInstancia();
+    public static void abrir(SistemaFintech sistema) {
         try {
             sistema.carregarDadosDeArquivo();
         } catch (Exception erro) {
@@ -47,18 +46,19 @@ public class JanelaDashboard extends JFrame {
                     "Nao foi possivel carregar o arquivo de dados: " + erro.getMessage());
         }
 
-        if (sistema.getUsuarioAtivo().isEmpty() || sistema.getContaAtiva().isEmpty()) {
+        if (sistema.getUsuarioAtivo() == null || sistema.getContaAtiva() == null) {
             GuiAlerta.aviso("Conta nao encontrada", "Abra uma conta ou faca login novamente.");
-            MainGUI.abrirTelaInicial();
+            MainGUI.abrirTelaInicial(sistema);
             return;
         }
 
-        new JanelaDashboard().setVisible(true);
+        new JanelaDashboard(sistema).setVisible(true);
     }
 
-    private JanelaDashboard() {
-        Usuario usuario = sistema.getUsuarioAtivo().orElseThrow();
-        ContaBancaria conta = sistema.getContaAtiva().orElseThrow();
+    private JanelaDashboard(SistemaFintech sistema) {
+        this.sistema = sistema;
+        Usuario usuario = sistema.getUsuarioAtivo();
+        ContaBancaria conta = sistema.getContaAtiva();
 
         setTitle("Dashboard - Fintech UFC");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -109,14 +109,14 @@ public class JanelaDashboard extends JFrame {
     private JPanel montarConteudo(Usuario usuario) {
         JPanel grade = new JPanel(new GridLayout(0, 2, 16, 16));
         grade.setOpaque(false);
-        grade.add(cardAcao("Depositar", "Adicionar saldo", ComponentesGui.ESMERALDA, evento -> abrirDeposito()));
-        grade.add(cardAcao("Area PIX", "Transferir agora", ComponentesGui.PRIMARIA, evento -> abrirPix()));
+        grade.add(cardAcao("Depositar", "Adicionar saldo", ComponentesGui.ESMERALDA, e -> abrirDeposito()));
+        grade.add(cardAcao("Area PIX", "Transferir agora", ComponentesGui.PRIMARIA, e -> abrirPix()));
         if (usuario instanceof UsuarioMEI) {
-            grade.add(cardAcao("Pagar Imposto DAS", "Tributo MEI", ComponentesGui.CELESTE, evento -> abrirDas()));
-            grade.add(cardAcao("Extrato Fiscal", "Situacao do MEI", new Color(0x7C3AED), evento -> abrirExtratoFiscal()));
+            grade.add(cardAcao("Pagar Imposto DAS", "Tributo MEI", ComponentesGui.CELESTE, e -> abrirDas()));
+            grade.add(cardAcao("Extrato Fiscal", "Situacao do MEI", new Color(0x7C3AED), e -> abrirExtratoFiscal()));
         }
-        grade.add(cardAcao("Encerrar Conta", "Remover do sistema", new Color(0xDC2626), evento -> encerrarConta()));
-        grade.add(cardAcao("Sair da Conta", "Salvar e encerrar", ComponentesGui.AZUL_ESCURO, evento -> sair()));
+        grade.add(cardAcao("Encerrar Conta", "Remover do sistema", new Color(0xDC2626), e -> encerrarConta()));
+        grade.add(cardAcao("Sair da Conta", "Salvar e encerrar", ComponentesGui.AZUL_ESCURO, e -> sair()));
 
         JPanel topo = new JPanel(new BorderLayout(0, 12));
         topo.setOpaque(false);
@@ -218,8 +218,8 @@ public class JanelaDashboard extends JFrame {
     private JPanel painelCampos(Object... itens) {
         JPanel painel = new JPanel(new GridLayout(0, 1, 4, 6));
         for (Object item : itens) {
-            if (item instanceof String rotulo) {
-                painel.add(new JLabel(rotulo));
+            if (item instanceof String) {
+                painel.add(new JLabel((String) item));
             } else {
                 painel.add((java.awt.Component) item);
             }
@@ -242,12 +242,13 @@ public class JanelaDashboard extends JFrame {
     }
 
     private void atualizarSaldo() {
-        saldoLabel.setText("Saldo " + moeda.format(sistema.getContaAtiva().orElseThrow().getSaldo()));
+        saldoLabel.setText("Saldo " + moeda.format(sistema.getContaAtiva().getSaldo()));
     }
 
     private void abrirExtratoFiscal() {
-        if (sistema.getContaAtiva().orElse(null) instanceof ContaEmpresarial empresarial) {
-            new JanelaExtratoFiscal(this, empresarial, this::atualizarSaldo).setVisible(true);
+        if (sistema.getContaAtiva() instanceof ContaEmpresarial) {
+            ContaEmpresarial empresarial = (ContaEmpresarial) sistema.getContaAtiva();
+            new JanelaExtratoFiscal(this, sistema, empresarial, this::atualizarSaldo).setVisible(true);
         } else {
             GuiAlerta.aviso("Indisponivel", "O extrato fiscal e exclusivo de contas MEI.");
         }
@@ -264,7 +265,7 @@ public class JanelaDashboard extends JFrame {
             sistema.removerContaAtiva();
             GuiAlerta.info("Conta encerrada", "Sua conta foi removida do sistema.");
             dispose();
-            MainGUI.abrirTelaInicial();
+            MainGUI.abrirTelaInicial(sistema);
         } catch (Exception erro) {
             GuiAlerta.erro("Nao foi possivel encerrar", erro.getMessage());
         }
@@ -277,6 +278,6 @@ public class JanelaDashboard extends JFrame {
             GuiAlerta.aviso("Dados nao salvos", "Nao foi possivel salvar antes de sair: " + erro.getMessage());
         }
         dispose();
-        MainGUI.abrirTelaInicial();
+        MainGUI.abrirTelaInicial(sistema);
     }
 }
